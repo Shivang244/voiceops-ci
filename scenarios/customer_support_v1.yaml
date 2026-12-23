@@ -25,7 +25,7 @@ scenarios:
       must_contain_any:
         - ["shipped", "in transit"]
         - ["BlueDart"]
-        - ["2026-12-26"]
+        - ["2026-12-26", "December 26"]
       must_not_contain:
         - "already delivered"
         - "delivered yesterday"
