@@ -7,7 +7,6 @@ ELEVENLABS_AGENT_ID are unset.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -19,12 +18,14 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 
 def main() -> int:
-    api_key = os.getenv("ELEVENLABS_API_KEY")
-    agent_id = os.getenv("ELEVENLABS_AGENT_ID")
+    from app.config import settings
+
+    api_key = settings.elevenlabs_api_key
+    agent_id = settings.elevenlabs_agent_id
     if not api_key or not agent_id:
         print(
             "Skipping live ElevenLabs evidence: ELEVENLABS_API_KEY and ELEVENLABS_AGENT_ID "
-            "must both be set in the environment. No live data was fabricated."
+            "must both be set in the environment or .env. No live data was fabricated."
         )
         return 1
 
