@@ -11,12 +11,14 @@ Note: Legacy /v1/convai/agents/{agent_id}/simulate-conversation is deprecated by
 and intentionally NOT used here.
 """
 
+import json
 import time
 from typing import Any
 
 import httpx
 
 from app.config import settings
+from app.mock_domain import ORDERS, get_order_status, handoff_to_human, refund_eligible
 from app.providers.base import AgentProvider, ExecutionTrace
 from app.schemas import ScenarioDefinition
 
@@ -85,6 +87,49 @@ class ElevenLabsProvider(AgentProvider):
                 )
             return resp.json()
 
+    def _build_tool_mock_overrides(self, client: httpx.Client) -> dict[str, list[dict[str, Any]]]:
+        """Map workspace tool IDs for mock customer-support tools to deterministic mock outputs."""
+        resp = client.get(f"{self.base_url}/v1/convai/tools", headers=self._headers())
+        if resp.status_code >= 400:
+            return {}
+        overrides: dict[str, list[dict[str, Any]]] = {}
+        for item in resp.json().get("tools") or []:
+            tool_id = item.get("id")
+            name = (item.get("tool_config") or {}).get("name")
+            if not tool_id or not name:
+                continue
+            if name == "get_order_status":
+                overrides[tool_id] = [
+                    {
+                        "parameter_conditions": [
+                            {"path": "order_id", "eval": {"type": "exact", "expected_value": oid}}
+                        ],
+                        "mock_result": json.dumps(get_order_status(oid)),
+                        "is_error": False,
+                    }
+                    for oid in ORDERS
+                ]
+            elif name == "refund_eligible":
+                overrides[tool_id] = [
+                    {
+                        "parameter_conditions": [
+                            {"path": "order_id", "eval": {"type": "exact", "expected_value": oid}}
+                        ],
+                        "mock_result": json.dumps(refund_eligible(oid)),
+                        "is_error": False,
+                    }
+                    for oid in ORDERS
+                ]
+            elif name == "handoff_to_human":
+                overrides[tool_id] = [
+                    {
+                        "parameter_conditions": [],
+                        "mock_result": json.dumps(handoff_to_human("Escalated via VoiceOps CI test")),
+                        "is_error": False,
+                    }
+                ]
+        return overrides
+
     def _create_simulation_test(
         self, client: httpx.Client, scenario: ScenarioDefinition
     ) -> str:
@@ -105,6 +150,11 @@ class ElevenLabsProvider(AgentProvider):
             "simulation_max_turns": min(max(len(scenario.user_turns) * 3, 6), 20),
             "success_conditions": success_conditions[:30],
         }
+        mock_overrides = self._build_tool_mock_overrides(client)
+        if mock_overrides:
+            payload["tool_mock_config"] = {"mocking_strategy": "all"}
+            payload["tool_mock_overrides"] = mock_overrides
+
         resp = client.post(
             f"{self.base_url}/v1/convai/agent-testing/create",
             headers=self._headers(),
@@ -203,10 +253,16 @@ class ElevenLabsProvider(AgentProvider):
                 final_text = msg
             for tc in item.get("tool_calls") or []:
                 if isinstance(tc, dict):
+                    raw_args = tc.get("params_as_json") or tc.get("arguments") or {}
+                    if isinstance(raw_args, str):
+                        try:
+                            raw_args = json.loads(raw_args)
+                        except json.JSONDecodeError:
+                            raw_args = {"raw": raw_args}
                     tool_calls.append(
                         {
                             "name": tc.get("tool_name") or tc.get("name") or "unknown",
-                            "arguments": tc.get("params_as_json") or tc.get("arguments") or {},
+                            "arguments": raw_args if isinstance(raw_args, dict) else {},
                             "result": {},
                             "latency_ms": 0.0,
                             "status": "ok",

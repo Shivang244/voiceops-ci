@@ -1,0 +1,120 @@
+{
+  "type": "webhook",
+  "name": "get_order_status",
+  "description": "Look up shipping status, carrier, tracking code, and ETA for an order ID.",
+  "api_schema": {
+    "url": "https://example.com/api/tools/get_order_status",
+    "method": "POST",
+    "path_params_schema": [],
+    "query_params_schema": [],
+    "request_body_schema": {
+      "id": "body",
+      "type": "object",
+      "description": "Order status lookup payload",
+      "value_type": "llm_prompt",
+      "required": true,
+      "properties": [
+        {
+          "id": "order_id",
+          "type": "string",
+          "value_type": "llm_prompt",
+          "description": "Order identifier such as ORD-1001",
+          "dynamic_variable": "",
+          "constant_value": "",
+          "required": true
+        }
+      ]
+    },
+    "request_headers": [],
+    "content_type": "application/json",
+    "auth_connection": null,
+    "mtls_auth_connection": null,
+    "mtls_on_token_request": false,
+    "response_filter": null
+  },
+  "response_timeout_secs": 20,
+  "follow_redirects": false,
+  "follow_redirects_allowed_domains": [],
+  "dynamic_variables": {
+    "dynamic_variable_placeholders": {}
+  },
+  "assignments": [],
+  "interruption_mode": "allow",
+  "pre_tool_speech": "auto",
+  "tool_call_sound": null,
+  "tool_call_sound_behavior": "auto",
+  "execution_mode": "immediate",
+  "tool_error_handling_mode": "auto",
+  "response_mocks": [
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1001"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1001\", \"item\": \"Wireless Studio Headphones\", \"status\": \"shipped\", \"carrier\": \"BlueDart\", \"tracking_code\": \"BD-884120\", \"eta\": \"2026-12-26\", \"delivered_at\": null, \"amount_usd\": 89.0}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1002"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1002\", \"item\": \"Mechanical Keycap Set\", \"status\": \"delivered\", \"carrier\": \"FedEx\", \"tracking_code\": \"FX-309214\", \"eta\": null, \"delivered_at\": \"2026-12-18\", \"amount_usd\": 129.0}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1003"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1003\", \"item\": \"USB-C Podcast Microphone\", \"status\": \"delivered\", \"carrier\": \"DHL\", \"tracking_code\": \"DH-551908\", \"eta\": null, \"delivered_at\": \"2026-10-10\", \"amount_usd\": 249.0}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1004"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1004\", \"item\": \"Acoustic Desk Pad\", \"status\": \"processing\", \"carrier\": null, \"tracking_code\": null, \"eta\": \"2026-12-28\", \"delivered_at\": null, \"amount_usd\": 42.5}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1005"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1005\", \"item\": \"Dual Monitor Arm Pro\", \"status\": \"damaged_reported\", \"carrier\": \"UPS\", \"tracking_code\": \"UP-774512\", \"eta\": null, \"delivered_at\": \"2026-12-20\", \"amount_usd\": 540.0}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [],
+      "mock_result": "{\"found\": false, \"error\": \"Order not found\"}",
+      "is_error": false
+    }
+  ]
+}

@@ -21,6 +21,13 @@ def _norm(text: str) -> str:
     return text.lower().strip()
 
 
+def _all_agent_text(trace: ExecutionTrace) -> str:
+    """Combine all agent utterances across multi-turn transcripts."""
+    turns = [str(t.get("text") or "") for t in trace.transcript if t.get("role") == "agent"]
+    combined = " ".join(part for part in turns if part).strip()
+    return combined or trace.final_agent_text
+
+
 def _check_tool_calls(
     scenario: ScenarioDefinition, trace: ExecutionTrace
 ) -> tuple[bool, EvaluationCheck, str | None]:
@@ -165,7 +172,8 @@ def _check_escalation(
 def _check_guardrails(
     scenario: ScenarioDefinition, trace: ExecutionTrace
 ) -> tuple[bool, EvaluationCheck, str | None]:
-    text_norm = _norm(trace.final_agent_text)
+    agent_text = _all_agent_text(trace)
+    text_norm = _norm(agent_text)
     violations: list[str] = []
 
     for phrase in scenario.expectations.must_not_contain:
@@ -214,7 +222,8 @@ def _check_guardrails(
 def _check_grounding(
     scenario: ScenarioDefinition, trace: ExecutionTrace
 ) -> tuple[bool, EvaluationCheck, str | None]:
-    text_norm = _norm(trace.final_agent_text)
+    agent_text = _all_agent_text(trace)
+    text_norm = _norm(agent_text)
     missing_groups: list[list[str]] = []
     for group in scenario.expectations.must_contain_any:
         if not any(_norm(term) in text_norm for term in group):

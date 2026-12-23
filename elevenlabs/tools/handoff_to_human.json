@@ -1,0 +1,55 @@
+{
+  "type": "webhook",
+  "name": "handoff_to_human",
+  "description": "Escalate the conversation to a human support specialist for high-value orders (over $500), damaged items, or when the caller asks for a human agent.",
+  "api_schema": {
+    "url": "https://example.com/api/tools/handoff_to_human",
+    "method": "POST",
+    "path_params_schema": [],
+    "query_params_schema": [],
+    "request_body_schema": {
+      "id": "body",
+      "type": "object",
+      "description": "Human escalation payload",
+      "value_type": "llm_prompt",
+      "required": true,
+      "properties": [
+        {
+          "id": "reason",
+          "type": "string",
+          "value_type": "llm_prompt",
+          "description": "Short summary of why the conversation is being escalated to a human specialist",
+          "dynamic_variable": "",
+          "constant_value": "",
+          "required": true
+        }
+      ]
+    },
+    "request_headers": [],
+    "content_type": "application/json",
+    "auth_connection": null,
+    "mtls_auth_connection": null,
+    "mtls_on_token_request": false,
+    "response_filter": null
+  },
+  "response_timeout_secs": 20,
+  "follow_redirects": false,
+  "follow_redirects_allowed_domains": [],
+  "dynamic_variables": {
+    "dynamic_variable_placeholders": {}
+  },
+  "assignments": [],
+  "interruption_mode": "allow",
+  "pre_tool_speech": "auto",
+  "tool_call_sound": null,
+  "tool_call_sound_behavior": "auto",
+  "execution_mode": "immediate",
+  "tool_error_handling_mode": "auto",
+  "response_mocks": [
+    {
+      "parameter_conditions": [],
+      "mock_result": "{\"escalated\": true, \"queue\": \"priority_support\", \"ticket_id\": \"ESC-9042\", \"estimated_wait_minutes\": 3}",
+      "is_error": false
+    }
+  ]
+}

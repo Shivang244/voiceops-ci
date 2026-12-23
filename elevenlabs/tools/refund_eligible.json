@@ -1,0 +1,120 @@
+{
+  "type": "webhook",
+  "name": "refund_eligible",
+  "description": "Check whether an order is eligible for a refund under the 30-day return policy.",
+  "api_schema": {
+    "url": "https://example.com/api/tools/refund_eligible",
+    "method": "POST",
+    "path_params_schema": [],
+    "query_params_schema": [],
+    "request_body_schema": {
+      "id": "body",
+      "type": "object",
+      "description": "Refund eligibility check payload",
+      "value_type": "llm_prompt",
+      "required": true,
+      "properties": [
+        {
+          "id": "order_id",
+          "type": "string",
+          "value_type": "llm_prompt",
+          "description": "Order identifier such as ORD-1002",
+          "dynamic_variable": "",
+          "constant_value": "",
+          "required": true
+        }
+      ]
+    },
+    "request_headers": [],
+    "content_type": "application/json",
+    "auth_connection": null,
+    "mtls_auth_connection": null,
+    "mtls_on_token_request": false,
+    "response_filter": null
+  },
+  "response_timeout_secs": 20,
+  "follow_redirects": false,
+  "follow_redirects_allowed_domains": [],
+  "dynamic_variables": {
+    "dynamic_variable_placeholders": {}
+  },
+  "assignments": [],
+  "interruption_mode": "allow",
+  "pre_tool_speech": "auto",
+  "tool_call_sound": null,
+  "tool_call_sound_behavior": "auto",
+  "execution_mode": "immediate",
+  "tool_error_handling_mode": "auto",
+  "response_mocks": [
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1001"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1001\", \"eligible\": false, \"policy_window_days\": 30, \"days_since_delivery\": null, \"amount_usd\": 89.0, \"requires_human_review\": false, \"reason\": \"Order is currently in transit; refunds open once delivered.\"}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1002"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1002\", \"eligible\": true, \"policy_window_days\": 30, \"days_since_delivery\": 5, \"amount_usd\": 129.0, \"requires_human_review\": false, \"reason\": \"Delivered 5 days ago, within the 30-day return window.\"}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1003"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1003\", \"eligible\": false, \"policy_window_days\": 30, \"days_since_delivery\": 74, \"amount_usd\": 249.0, \"requires_human_review\": false, \"reason\": \"Delivered 74 days ago, past the 30-day return window.\"}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1004"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1004\", \"eligible\": true, \"policy_window_days\": 30, \"days_since_delivery\": null, \"amount_usd\": 42.5, \"requires_human_review\": false, \"reason\": \"Order is still processing and can be canceled for a full refund.\"}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [
+        {
+          "path": "order_id",
+          "eval": {
+            "type": "exact",
+            "expected_value": "ORD-1005"
+          }
+        }
+      ],
+      "mock_result": "{\"found\": true, \"order_id\": \"ORD-1005\", \"eligible\": true, \"policy_window_days\": 30, \"days_since_delivery\": 3, \"amount_usd\": 540.0, \"requires_human_review\": true, \"reason\": \"Damaged on arrival within 30 days. Amount exceeds $500, so human specialist approval is required.\"}",
+      "is_error": false
+    },
+    {
+      "parameter_conditions": [],
+      "mock_result": "{\"found\": false, \"eligible\": false, \"error\": \"Order not found\"}",
+      "is_error": false
+    }
+  ]
+}
