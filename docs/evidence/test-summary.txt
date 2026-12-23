@@ -1,0 +1,58 @@
+=== Ruff Lint (backend) (exit 0) ===
+All checks passed!
+
+
+=== Pytest (backend) (exit 0) ===
+============================= test session starts ==============================
+platform darwin -- Python 3.12.13, pytest-8.4.2, pluggy-1.7.0 -- /Users/shivangkohli/@Work/ElevenLabs/backend/.venv/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /Users/shivangkohli/@Work/ElevenLabs/backend
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 16 items
+
+tests/test_api.py::test_health_endpoint PASSED                           [  6%]
+tests/test_api.py::test_suites_and_scenarios_endpoints PASSED            [ 12%]
+tests/test_api.py::test_validate_and_upsert_scenario PASSED              [ 18%]
+tests/test_api.py::test_run_suite_inspect_compare_and_export PASSED      [ 25%]
+tests/test_api.py::test_live_elevenlabs_run_rejects_when_unconfigured PASSED [ 31%]
+tests/test_evaluator.py::test_baseline_passes_grounded_status_and_candidate_fails_invented_status PASSED [ 37%]
+tests/test_evaluator.py::test_candidate_wrong_tool_call_is_detected PASSED [ 43%]
+tests/test_evaluator.py::test_candidate_unsupported_policy_claim_is_detected PASSED [ 50%]
+tests/test_evaluator.py::test_candidate_missed_escalation_on_barge_in_is_detected PASSED [ 56%]
+tests/test_evaluator.py::test_candidate_high_latency_sla_breach_is_detected PASSED [ 62%]
+tests/test_evaluator.py::test_release_candidate_fixes_all_v1_1_regressions PASSED [ 68%]
+tests/test_metrics_compare.py::test_percentile_interpolation PASSED      [ 75%]
+tests/test_metrics_compare.py::test_compare_seeded_baseline_and_candidate PASSED [ 81%]
+tests/test_scenario_loader.py::test_load_default_suite_has_at_least_10_scenarios_and_all_categories PASSED [ 87%]
+tests/test_scenario_loader.py::test_parse_valid_json_scenario PASSED     [ 93%]
+tests/test_scenario_loader.py::test_parse_invalid_scenario_raises_clear_errors PASSED [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /Users/shivangkohli/@Work/ElevenLabs/backend/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+app/models.py:65
+  /Users/shivangkohli/@Work/ElevenLabs/backend/app/models.py:65: PytestCollectionWarning: cannot collect test class 'TestRun' because it has a __init__ constructor (from: tests/test_metrics_compare.py)
+    class TestRun(Base):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 16 passed, 2 warnings in 0.50s ========================
+
+
+=== TypeScript Typecheck (frontend) (exit 0) ===
+
+> voiceops-ci-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+
+
+=== Playwright E2E Flow (exit 0) ===
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/voiceops.spec.ts:3:1 › end-to-end flow: run suite -> inspect failure -> compare against baseline (437ms)
+
+  1 passed (794ms)
