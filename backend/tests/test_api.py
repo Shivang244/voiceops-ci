@@ -89,7 +89,11 @@ def test_run_suite_inspect_compare_and_export(client: TestClient) -> None:
     assert overview.json()["total_runs"] >= 3
 
 
-def test_live_elevenlabs_run_rejects_when_unconfigured(client: TestClient) -> None:
+def test_live_elevenlabs_run_rejects_when_unconfigured(client: TestClient, monkeypatch) -> None:
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "elevenlabs_api_key", None)
+    monkeypatch.setattr(settings, "elevenlabs_agent_id", None)
     res = client.post(
         "/api/runs",
         json={

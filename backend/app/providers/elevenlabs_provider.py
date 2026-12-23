@@ -88,21 +88,22 @@ class ElevenLabsProvider(AgentProvider):
     def _create_simulation_test(
         self, client: httpx.Client, scenario: ScenarioDefinition
     ) -> str:
-        """Create a simulation test via POST /v1/convai/agent-testing/create."""
+        """Create a simulation test via POST /v1/convai/agent-testing/create.
+
+        Matches the current official TestsCreateRequestBody_Simulation schema
+        (top-level simulation_scenario, simulation_max_turns, success_conditions).
+        """
         user_script = " | ".join(turn.text for turn in scenario.user_turns)
         success_conditions = scenario.elevenlabs_eval_criteria or [scenario.expectations.summary]
         payload: dict[str, Any] = {
             "name": f"voiceops-{scenario.id}",
             "type": "simulation",
-            "agent_id": self.agent_id,
-            "simulation_specification": {
-                "scenario": (
-                    f"Language: {scenario.language}. Customer support simulation. "
-                    f"User says: {user_script}"
-                ),
-                "success_conditions": success_conditions[:30],
-                "max_turns": min(max(len(scenario.user_turns) * 3, 6), 20),
-            },
+            "simulation_scenario": (
+                f"Language: {scenario.language}. Customer support simulation. "
+                f"Start by saying: {user_script}"
+            ),
+            "simulation_max_turns": min(max(len(scenario.user_turns) * 3, 6), 20),
+            "success_conditions": success_conditions[:30],
         }
         resp = client.post(
             f"{self.base_url}/v1/convai/agent-testing/create",
@@ -122,13 +123,16 @@ class ElevenLabsProvider(AgentProvider):
         return str(test_id)
 
     def _run_test_invocation(
-        self, client: httpx.Client, test_id: str
+        self, client: httpx.Client, test_id: str, scenario_name: str
     ) -> dict[str, Any]:
         """Trigger POST /v1/convai/agents/{agent_id}/run-tests and poll invocation."""
         run_resp = client.post(
             f"{self.base_url}/v1/convai/agents/{self.agent_id}/run-tests",
             headers=self._headers(),
-            json={"tests": [{"test_id": test_id}]},
+            json={
+                "tests": [{"test_id": test_id}],
+                "name": f"VoiceOps CI · {scenario_name}",
+            },
         )
         if run_resp.status_code >= 400:
             raise ElevenLabsAPIError(
@@ -140,7 +144,7 @@ class ElevenLabsProvider(AgentProvider):
             return invocation
 
         poll_url = f"{self.base_url}/v1/convai/test-invocations/{invocation_id}"
-        deadline = time.monotonic() + 90.0
+        deadline = time.monotonic() + 120.0
         while time.monotonic() < deadline:
             poll_resp = client.get(poll_url, headers=self._headers())
             if poll_resp.status_code >= 400:
@@ -149,7 +153,9 @@ class ElevenLabsProvider(AgentProvider):
                 )
             data = poll_resp.json()
             runs = data.get("test_runs") or []
-            if runs and all(r.get("status") in ("passed", "failed", "error") for r in runs):
+            if runs and all(
+                r.get("status") in ("passed", "failed", "cancelled", "error") for r in runs
+            ):
                 return data
             time.sleep(2.0)
 
@@ -162,7 +168,7 @@ class ElevenLabsProvider(AgentProvider):
         start = time.monotonic()
         with httpx.Client(timeout=self.timeout_seconds) as client:
             test_id = self._create_simulation_test(client, scenario)
-            invocation = self._run_test_invocation(client, test_id)
+            invocation = self._run_test_invocation(client, test_id, scenario.name)
 
         elapsed_ms = round((time.monotonic() - start) * 1000.0, 1)
         test_runs = invocation.get("test_runs") or []
@@ -172,27 +178,31 @@ class ElevenLabsProvider(AgentProvider):
         tool_calls: list[dict[str, Any]] = []
         final_text = ""
 
-        # If ElevenLabs returned a conversation_id, pull full transcript & tool calls
-        conversation_id = first_run.get("conversation_id")
-        if conversation_id:
-            conv = self.get_conversation(conversation_id)
+        # Extract transcript & tool calls from test run agent_responses or conversation_id
+        raw_turns = first_run.get("agent_responses") or []
+        if not raw_turns and first_run.get("conversation_id"):
+            conv = self.get_conversation(first_run["conversation_id"])
             raw_turns = conv.get("transcript") or []
-            for idx, item in enumerate(raw_turns):
-                role = "agent" if item.get("role") == "agent" else "user"
-                msg = str(item.get("message") or "")
-                t_ms = int(float(item.get("time_in_call_secs") or 0) * 1000)
-                transcript.append(
-                    {
-                        "index": idx,
-                        "role": role,
-                        "text": msg,
-                        "language": scenario.language,
-                        "timestamp_ms": t_ms,
-                    }
-                )
-                if role == "agent" and msg:
-                    final_text = msg
-                for tc in item.get("tool_calls") or []:
+
+        for idx, item in enumerate(raw_turns):
+            if not isinstance(item, dict):
+                continue
+            role = "agent" if item.get("role") == "agent" else "user"
+            msg = str(item.get("message") or "")
+            t_ms = int(float(item.get("time_in_call_secs") or 0) * 1000)
+            transcript.append(
+                {
+                    "index": idx,
+                    "role": role,
+                    "text": msg,
+                    "language": scenario.language,
+                    "timestamp_ms": t_ms,
+                }
+            )
+            if role == "agent" and msg:
+                final_text = msg
+            for tc in item.get("tool_calls") or []:
+                if isinstance(tc, dict):
                     tool_calls.append(
                         {
                             "name": tc.get("tool_name") or tc.get("name") or "unknown",
@@ -202,20 +212,6 @@ class ElevenLabsProvider(AgentProvider):
                             "status": "ok",
                         }
                     )
-        else:
-            raw_turns = first_run.get("agent_responses") or []
-            for idx, item in enumerate(raw_turns):
-                msg = str(item.get("message") or item)
-                transcript.append(
-                    {
-                        "index": idx,
-                        "role": "agent",
-                        "text": msg,
-                        "language": scenario.language,
-                        "timestamp_ms": 0,
-                    }
-                )
-                final_text = msg
 
         return ExecutionTrace(
             provider="live_elevenlabs",
@@ -231,6 +227,7 @@ class ElevenLabsProvider(AgentProvider):
                 "elevenlabs_test_id": test_id,
                 "elevenlabs_invocation_id": invocation.get("id"),
                 "elevenlabs_status": first_run.get("status"),
-                "conversation_id": conversation_id,
+                "elevenlabs_condition_result": first_run.get("condition_result"),
+                "elevenlabs_credits_used": first_run.get("credits_used"),
             },
         )
